@@ -44,12 +44,12 @@ author:
 normative:
   RFC9048:
   RFC9678:  
-  RFC2716:
   RFC9958:
   RFC3748:
   RFC9794:
 
 informative:
+  RFC5216:
 
   PQCAPI:
      title: "PQC - API notes"
@@ -84,9 +84,9 @@ Nevertheless, EAP-AKA' FS uses traditional public-key algorithms (e.g., ECDH) wh
 
 Researchers have developed Post-Quantum Key Encapsulation Mechanisms (PQ KEMs) to provide secure key establishment resistant against an adversary with access to a quantum computer.
 
-NIST has standardized PQC algorithms, with more expected to be standardized in the future ({{NISTFINAL}}). As these algorithms are designed to provide security against both classical and quantum adversaries, this document specifies the use of a PQ KEM instead of ECDHE for establishing the additional shared secret used to provide post-quantum forward secrecy in EAP-AKA'.
+NIST has standardized PQC algorithms, with more expected to be standardized in the future ({{NISTFINAL}}). As these algorithms are designed to provide security against both classical and quantum adversaries, this document specifies the use of a PQ KEM instead of ECDHE for establishing the additional shared secret used to provide post-quantum forward secrecy in EAP-AKA'. This protects session keys against a passive adversary that obtains the long-term key and has a CRQC. It does not protect against an active adversary that holds the long-term key.
 
-The protocol construction can be used with other post-quantum Key Encapsulation Mechanisms (PQ KEMs). However, the public key and ciphertext must each fit within 65,535 octets, which is the maximum attribute size supported by the fragmentation mechanism. This excludes PQ KEMs such as Classic McEliece. This document specifies its use with ML-KEM. ML-KEM provides a one-pass (store-and-forward) cryptographic method for an originator to securely transmit keying material to a recipient using the recipient’s ML-KEM public key. Three parameter sets for ML-KEM are defined in {{FIPS203}}, namely ML-KEM-512, ML-KEM-768, and ML-KEM-1024, listed in order of increasing security strength and decreasing performance.
+The protocol construction can be used with other post-quantum Key Encapsulation Mechanisms (PQ KEMs). However, the public key and ciphertext must each fit, with the 4-octet attribute header, within 65,535 octets, which is the maximum attribute size supported by the fragmentation mechanism. This excludes PQ KEMs such as Classic McEliece. This document specifies its use with ML-KEM. ML-KEM provides a one-pass (store-and-forward) cryptographic method for an originator to securely transmit keying material to a recipient using the recipient’s ML-KEM public key. Three parameter sets for ML-KEM are defined in {{FIPS203}}, namely ML-KEM-512, ML-KEM-768, and ML-KEM-1024, listed in order of increasing security strength and decreasing performance.
 
 # Conventions and Definitions
 
@@ -112,7 +112,7 @@ For brevity, this document may use "traditional algorithm" and "post-quantum alg
 
 In EAP-AKA', The authentication vector (AV) contains a random part RAND, an authenticator part AUTN used for authenticating the network to the USIM, an expected result part XRES, a 128-bit session key for integrity check IK, and a 128-bit session key for encryption CK.
 
-As described in the draft {{RFC9678}}, the server has the EAP identity of the peer. The server asks the Authentication Database (AD) to run AKA algorithm to generate RAND, AUTN, XRES, CK and IK. Further it also derives CK’ and IK’ keys which are tied to a particular network name. The server now generates the ephemeral key pair and sends the public key of that key pair and the first EAP method message to the peer. In this EAP message, AT_PUB_ECDHE (carries public key) and the AT_KDF_FS (carries other FS related parameters). Both of these might be ignored if USIM doesn’t support the Forward Secrecy extension. The peer checks if it wants to have a Forward extension in EAP AKA'. If yes, then it will eventually respond with AT_PUB_ECDHE and MAC. If not, it will ignore AT_PUB_ECDHE. If the peer wants to participate in FS extension, it will then generate its ECDH key pair, calculate a shared key based on its private key and server public key. The server will receive the RES from peer and AT_PUB_ECDHE. The shared key will be generated both in the peer and the server with key pairs exchanged, and later master key is also generated.
+As described in {{RFC9678}}, the server has the EAP identity of the peer. The server asks the Authentication Database (AD) to run AKA algorithm to generate RAND, AUTN, XRES, CK and IK. Further it also derives CK’ and IK’ keys which are tied to a particular network name. The server now generates the ephemeral key pair and sends the public key of that key pair and the first EAP method message to the peer. In this EAP message, AT_PUB_ECDHE (carries public key) and the AT_KDF_FS (carries other FS related parameters). Both of these might be ignored if USIM doesn’t support the Forward Secrecy extension. The peer checks if it wants to have a Forward extension in EAP AKA'. If yes, then it will eventually respond with AT_PUB_ECDHE and MAC. If not, it will ignore AT_PUB_ECDHE. If the peer wants to participate in FS extension, it will then generate its ECDH key pair, calculate a shared key based on its private key and server public key. The server will receive the RES from peer and AT_PUB_ECDHE. The shared key will be generated both in the peer and the server with key pairs exchanged, and later master key is also generated.
 
 ~~~
 MK_ECDHE = PRF'(IK'| CK'|SHARED_SECRET,"EAP-AKA' FS"|Identity)
@@ -134,7 +134,7 @@ KEMs are typically used in cases where two parties, hereby referred to as the "e
 
 The PQ KEM used in this document MUST be IND-CCA2 secure (As discussed in Section 9.2.1 in {{RFC9958}}).
 
-Note that during the transition from traditional to post-quantum algorithms, there may be a desire or a requirement for protocols that incorporate both types of algorithms until the post-quantum algorithms are fully trusted. HPKE can be extended to support hybrid post-quantum KEMs and the specifications for the use of HPKE with EAP-AKA' are described in {{?I-D.draft-ietf-emu-hybrid-pqc-eapaka}}.
+Note that during the transition from traditional to post-quantum algorithms, there may be a desire or a requirement for protocols that incorporate both types of algorithms until the post-quantum algorithms are fully trusted. The use of PQ/T hybrid KEMs with EAP-AKA' is specified in {{?I-D.ietf-emu-hybrid-pqc-eapaka}}.
 
 # PQ KEM Enhancements by Design
 
@@ -157,9 +157,9 @@ This document specifies the following changes and enhancements to enable the use
 EAP-AKA and EAP-AKA' FS do not natively define fragmentation.  This specification therefore defines
 attribute-level fragmentation for attributes whose total length may exceed the EAP MTU.
 
-This specification defines an attribute-level fragmentation mechanism similar to the lock-step acknowledgment model used by EAP-TLS {{RFC2716}}. Fragmentation applies to the entire attribute, including the attribute header and value.
+This specification defines an attribute-level fragmentation mechanism similar to the lock-step acknowledgment model used by EAP-TLS {{RFC5216}}. Fragmentation applies to the entire attribute, including the attribute header and value.
 
-Only one fragmented attribute exchange (i.e., one fragmented attribute transmission in progress in either direction) MUST be active at any time.
+At most one fragmented attribute exchange (i.e., one fragmented attribute transmission in progress in either direction) MUST be active at any time.
 
 ## Fragmentation Attribute {#fragment}
 
@@ -260,6 +260,10 @@ configured maximum fragment reassembly size.
 * The sender MUST NOT transmit the next fragment until the
   corresponding acknowledgment has been received.
 
+* If the sender knows the EAP MTU, each fragment MUST be as large as
+  that MTU allows. Otherwise, the sender MUST assume an EAP MTU of
+  1020 octets, the minimum in Section 3.1 of {{RFC3748}}.
+
 
 ## Correlating Fragments and Acknowledgments
 
@@ -338,7 +342,7 @@ This specification intentionally does not support pipelining multiple fragments 
 
 ## Applicability
 
-This fragmentation mechanism applies to any attribute within this EAP method whose encoded length exceeds the EAP MTU. (e.g., AT_PUB_KEM, AT_KEM_CT, or AT_IDENTITY carrying a large SUCI). Attributes that fit within a single EAP packet MUST be sent unfragmented.
+This fragmentation mechanism applies to any attribute within this EAP method whose encoded length exceeds the EAP MTU (e.g., AT_PUB_KEM or AT_KEM_CT). Attributes that fit within a single EAP packet MUST be sent unfragmented.
 
 AKA'-Identity messages are not protected by AT_MAC, because no keys exist yet. AT_CHECKCODE ({{RFC4187}}) carries a hash of all AKA'-Identity messages in the later AKA'-Challenge messages, which are protected by AT_MAC. Each side compares the received hash with its own, so any modification of the AKA'-Identity messages causes authentication to fail.
 
@@ -520,13 +524,13 @@ The above section outlines how the fragmentation works. This section defines the
 
 We outline the following key steps in the protocol:
 
-- Server generates the PQ KEM public key(pk), private key (sk) pair. The server will generate the Authentication Vector (AV). The server PQ KEM key pair is derived as:
+- Server generates the PQ KEM public key(pk), private key (sk) pair. The server obtains the Authentication Vector (AV) from the AD. The server PQ KEM key pair is derived as:
 
 ~~~
    (pk, sk) = kemKeyGen()
 ~~~
 
-- The server will store the expected response XRES, the PQ KEM private key sk. The server will forward the authenticator part (AUTH) of the AV to peer along with pk.
+- The server will store the expected response XRES, the PQ KEM private key sk. The server will forward the authenticator part (AUTN) of the AV to peer along with pk.
 
 - The USIM will validate the AUTN received, also verifies the MAC. After the verification is successful and if the peer also supports the forward secrecy, peer will invoke kemEncaps using pk:
 
@@ -550,7 +554,6 @@ The decapsulated ss from kemDecaps is the shared secret key derived from kemEnca
 
 ~~~
    MK = PRF'(IK'|CK',"EAP-AKA'"|Identity)
-   (ct, ss) = kemEncaps(pk)
    MK_PQ_SHARED_SECRET = PRF'(IK'|CK'|ss,"EAP-AKA' FS PQ"| Length(Identity) | Identity | Length(ct) | ct)
    K_encr = MK[0..127]
    K_aut = MK[128..383]
@@ -559,10 +562,15 @@ The decapsulated ss from kemDecaps is the shared secret key derived from kemEnca
    EMSK = MK_PQ_SHARED_SECRET [768..1279]
 ~~~
 
-where, pk is PQ KEM public key from the EAP server, ct is the ciphertext from the kemEncaps and it is triggered by the EAP peer only. Length(X) is the length of X in octets, encoded as a 2-octet unsigned integer in network byte order. The label "EAP-AKA' FS PQ" separates MK_PQ_SHARED_SECRET from MK_ECDHE (Section 6.3 of {{RFC9678}}).
+where, pk is PQ KEM public key from the EAP server, ct is the ciphertext from the kemEncaps and it is triggered by the EAP peer only. Identity is as defined in Section 3.3 of {{RFC9048}}. Length(X) is the length of X in octets, encoded as a 2-octet unsigned integer in network byte order. The label "EAP-AKA' FS PQ" separates MK_PQ_SHARED_SECRET from MK_ECDHE (Section 6.3 of {{RFC9678}}).
 
 
 # Extensions to EAP-AKA' FS
+
+The public key and ciphertext sizes of a PQ KEM are fixed. The
+receiver MUST abort the authentication exchange if the Value of
+AT_PUB_KEM or AT_KEM_CT, excluding padding, does not match the size
+for the negotiated PQ KEM.
 
 ## AT_PUB_KEM {#pqkem}
 
@@ -680,18 +688,25 @@ authentication with such a server.
 Either side MAY require a PQ KEM by local policy. A server that
 requires a PQ KEM and finds that the peer did not select one MUST
 behave as if authentication failed. A peer that requires a PQ KEM and
-finds no PQ KEM value in AT_KDF_FS MUST behave as if AUTN were
-incorrect. This follows Section 6.5.4 of {{RFC9678}}.
+does not receive AT_PUB_KEM MUST behave as if AUTN were incorrect
+(Section 6.5.4 of {{RFC9678}}).
 
 # ML-KEM
 
-ML-KEM offers several parameter sets with varying levels of security and performance trade-offs. This document specifies the use of the ML-KEM algorithm at three security levels: ML-KEM-512, ML-KEM-768, and ML-KEM-1024. The main security property for KEMs standardized in the NIST Post-Quantum Cryptography Standardization Project is indistinguishability under adaptive chosen ciphertext attacks (IND-CCA2) (see Section 10.2 of {{RFC9958}}). The public/private key sizes, ciphertext sizes, and PQ security levels of ML-KEM are detailed in Section 12 of {{RFC9958}}.
+ML-KEM offers several parameter sets with varying levels of security and performance trade-offs. This document specifies the use of the ML-KEM algorithm at three security levels: ML-KEM-512, ML-KEM-768, and ML-KEM-1024. The main security property for KEMs standardized in the NIST Post-Quantum Cryptography Standardization Project is indistinguishability under adaptive chosen ciphertext attacks (IND-CCA2) (see Section 9.2.1 of {{RFC9958}}). The public/private key sizes, ciphertext sizes, and PQ security levels of ML-KEM are detailed in Section 11 of {{RFC9958}}.
 
 # Security Considerations
 
+An adversary that records the exchange and later obtains the
+long-term key cannot derive MSK or EMSK, even with a CRQC. The same
+holds for an adversary that obtains the long-term key first and then
+passively observes the exchange. An adversary that holds the
+long-term key and actively takes part in the exchange can impersonate
+the network. This document does not prevent that.
+
 The security of the PQ KEM algorithm depends on a high-quality pseudo-random number generator. For further discussion on random number generation, see {{?RFC4086}}.
 
-In general, good cryptographic practice dictates that a given PQ KEM key pair should be used in only one EAP session. This practice mitigates the risk that compromise of one EAP session will not compromise the security of another EAP session and is essential for maintaining forward security.
+A PQ KEM key pair MUST be used in only one EAP session. Then compromise of one session does not affect any other session, which forward secrecy requires.
 
 AT_MAC protects the AT_KDF_FS offer and the peer's selection, because the final EAP-Request/AKA'-Challenge carries both the selected value and the original list (Section 6.2 of {{RFC9678}}). An attacker that holds the long-term key can still remove the PQ KEM offer. Deployments that need protection against this MUST require a PQ KEM by local policy.
 
@@ -701,14 +716,15 @@ The pseudo-random function (PRF') binds the shared secret to the ciphertext (ct)
 
 ## Selecting ML-KEM Variants
 
-ML-KEM is believed to be IND-CCA2 secure based on multiple analyses. The ML-KEM variant and its underlying components should be selected consistently with the desired security level. For further clarity on the sizes and security levels of ML-KEM variants, please refer to the tables in Sections 12 and 13 of {{RFC9958}}.
+ML-KEM is believed to be IND-CCA2 secure based on multiple analyses. The ML-KEM variant and its underlying components should be selected consistently with the desired security level. For further clarity on the sizes and security levels of ML-KEM variants, please refer to the tables in Sections 11 and 12 of {{RFC9958}}.
 
 # IANA Considerations
 
-   Three new Attribute Type values (TBA1, TBA2, and TBA3) from the
-   skippable range are requested from IANA for AT_PUB_KEM ({{pqkem}}),
-   AT_KEM_CT ({{pqct}}), and AT_FRAGMENT ({{fragment}}) in the
-   "Attribute Types" registry under the "EAP-SIM/AKA/AKA'" group.
+   Three new Attribute Type values (TBA1, TBA2, and TBA3) are requested
+   from IANA for AT_PUB_KEM ({{pqkem}}), AT_KEM_CT ({{pqct}}), and
+   AT_FRAGMENT ({{fragment}}) in the "Attribute Types (Non-Skippable
+   Attributes 0-127)" registry under the "EAP-AKA and EAP-SIM
+   Parameters" group.
  
    IANA is requested to update the registry "EAP-AKA' AT_KDF_FS
    Key Derivation Function Values" with the PQ KEM algorithm entries:
