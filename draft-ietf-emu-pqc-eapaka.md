@@ -712,7 +712,7 @@ AT_MAC protects the AT_KDF_FS offer and the peer's selection, because the final 
 
 Implementations MUST enforce a locally configured maximum Total Attribute Length for fragmented attributes. If the Total Attribute Length exceeds this limit, the attribute MUST be rejected and the authentication exchange aborted. This limit has to be chosen to mitigate DoS attack with support for large PQC key material.
 
-The pseudo-random function (PRF') binds the shared secret to the ciphertext (ct), achieving MAL-BIND-K-CT. The ML-KEM already achieves MAL-BIND-K-PK as the hash of the PQ KEM public key is an input to the computation of the shared secret (ss) (line 1 of ML-KEM.Encaps_Internal algorithm in {{FIPS203}}).  These computational binding properties for KEMs are defined in {{CDM}}.
+The pseudo-random function (PRF') binds the shared secret to the ciphertext (ct), achieving MAL-BIND-K-CT. The ML-KEM already achieves LEAK-BIND-K-PK as the hash of the PQ KEM public key is an input to the computation of the shared secret (ss) (line 1 of ML-KEM.Encaps_Internal algorithm in {{FIPS203}}). This suffices because the server generates its own key pair.  These computational binding properties for KEMs are defined in {{CDM}}.
 
 ## Selecting ML-KEM Variants
 
