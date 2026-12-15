@@ -687,9 +687,15 @@ authentication with such a server.
 
 Either side MAY require a PQ KEM by local policy. A server that
 requires a PQ KEM and finds that the peer did not select one MUST
-behave as if authentication failed. A peer that requires a PQ KEM and
-does not receive AT_PUB_KEM MUST behave as if AUTN were incorrect
-(Section 6.5.4 of {{RFC9678}}).
+behave as if authentication failed.
+
+A peer that requires a PQ KEM MUST behave as if AUTN were incorrect
+(Section 6.5.4 of {{RFC9678}}) in either of these cases:
+
+* AT_KDF_FS contains no PQ KEM value.
+
+* An EAP-Request/AKA'-Challenge lists a PQ KEM value first in
+  AT_KDF_FS but does not include AT_PUB_KEM.
 
 # ML-KEM
 
